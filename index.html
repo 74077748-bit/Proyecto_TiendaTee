@@ -57,7 +57,6 @@
         <nav class="main-nav" id="mainNav" aria-label="Navegación principal">
           <a href="#inicio" data-nav="inicio" class="nav-link is-active">Inicio</a>
           <a href="#tienda" data-nav="tienda" class="nav-link">Tienda</a>
-          <a href="#categorias" data-nav="categorias" class="nav-link">Categorías</a>
           <a href="#nosotros" data-nav="nosotros" class="nav-link">Nosotros</a>
           <a href="#contacto" data-nav="contacto" class="nav-link">Contacto</a>
         </nav>
@@ -424,15 +423,176 @@
     </button>
   </form>
 
-  <!-- USUARIO AUTENTICADO -->
+  <!-- PANEL DE USUARIO AUTENTICADO -->
   <div id="userAccount" hidden>
-    <p id="userName"></p>
+
+  <div class="account-header">
+    <h3 id="userName"></h3>
     <p id="userEmail"></p>
-    <button type="button" class="btn-red" id="logoutBtn">
-      Cerrar sesión
-    </button>
   </div>
-</section>
+
+  
+<div class="account-layout">
+
+  <!-- MENÚ DE MI CUENTA -->
+  <aside class="account-menu">
+    <button type="button" class="account-tab is-active"
+      data-account-tab="perfil">Mi perfil</button>
+
+    <button type="button" class="account-tab"
+      data-account-tab="pedidos">Mis pedidos</button>
+
+    <button type="button" class="account-tab"
+      data-account-tab="datos">Datos personales</button>
+
+    <button type="button" class="account-tab"
+      id="logoutBtn">Cerrar sesión</button>
+  </aside>
+
+  <!-- CONTENIDO -->
+  <div class="account-content">
+
+    <!-- MI PERFIL -->
+    <section id="accountPerfil" class="account-section">
+      <h3>Mi perfil</h3>
+      <p>Bienvenido a tu cuenta de TiendaTee.</p>
+
+      <div class="profile-summary">
+        <div class="profile-avatar">👤</div>
+        <h4 id="perfilNombre">Mi nombre</h4>
+        <p id="perfilCorreo">Mi correo electrónico</p>
+
+        <div class="profile-info">
+          <p><strong>Estado:</strong> Cuenta activa</p>
+          <p><strong>Tipo de cuenta:</strong> Cliente</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MIS PEDIDOS -->
+    <section id="accountPedidos" class="account-section" hidden>
+      <h3>Mis pedidos</h3>
+      <p>Revisa tus compras y consulta el estado de tus pedidos.</p>
+
+      <div id="ordersList">
+        <p>Cargando tus pedidos...</p>
+      </div>
+    </section>
+
+    <!-- DATOS PERSONALES -->
+    <section id="accountDatos" class="account-section" hidden>
+
+      <div class="account-section-header">
+        <div>
+          <h3>Datos personales</h3>
+          <p>Consulta y actualiza tu información personal y de envío.</p>
+        </div>
+
+        <button type="button" class="btn-red" id="editProfileBtn">
+          Editar datos
+        </button>
+      </div>
+
+      <!-- INFORMACIÓN VISIBLE -->
+      <div id="profileDisplay" class="profile-details">
+
+        <div class="profile-detail-item">
+          <span>Nombres</span>
+          <strong id="displayNombres">No registrado</strong>
+        </div>
+
+        <div class="profile-detail-item">
+          <span>Apellidos</span>
+          <strong id="displayApellidos">No registrado</strong>
+        </div>
+
+        <div class="profile-detail-item">
+          <span>Teléfono</span>
+          <strong id="displayTelefono">No registrado</strong>
+        </div>
+
+        <div class="profile-detail-item">
+          <span>Correo electrónico</span>
+          <strong id="displayEmail">No registrado</strong>
+        </div>
+
+        <div class="profile-detail-item">
+          <span>Departamento</span>
+          <strong id="displayDepartamento">No registrado</strong>
+        </div>
+
+        <div class="profile-detail-item">
+          <span>Provincia</span>
+          <strong id="displayProvincia">No registrado</strong>
+        </div>
+
+        <div class="profile-detail-item">
+          <span>Distrito</span>
+          <strong id="displayDistrito">No registrado</strong>
+        </div>
+
+        <div class="profile-detail-item full">
+          <span>Dirección exacta y referencia</span>
+          <strong id="displayDireccion">No registrado</strong>
+        </div>
+
+      </div>
+
+      <!-- FORMULARIO PARA EDITAR -->
+      <form id="profileForm" class="form-card" hidden>
+
+        <label for="profileNombres">Nombres</label>
+        <input type="text" id="profileNombres" name="nombres"
+          required placeholder="Tus nombres">
+
+        <label for="profileApellidos">Apellidos</label>
+        <input type="text" id="profileApellidos" name="apellidos"
+          required placeholder="Tus apellidos">
+
+        <label for="profileTelefono">Teléfono</label>
+        <input type="tel" id="profileTelefono" name="telefono"
+          placeholder="Tu número de teléfono">
+
+        <label>Correo electrónico de registro</label>
+        <input type="email" id="profileEmail" required>
+
+        <label for="profileDepartamento">Departamento</label>
+        <input type="text" id="profileDepartamento"
+          name="departamento" placeholder="Tu departamento">
+
+        <label for="profileProvincia">Provincia</label>
+        <input type="text" id="profileProvincia"
+          name="provincia" placeholder="Tu provincia">
+
+        <label for="profileDistrito">Distrito</label>
+        <input type="text" id="profileDistrito"
+          name="distrito" placeholder="Tu distrito">
+
+        <label for="profileDireccion">Dirección exacta</label>
+        <textarea id="profileDireccion" name="direccion"
+          rows="3" placeholder="Calle, número y referencia"></textarea>
+
+        <p id="profileMessage" class="form-error" hidden></p>
+
+        <div class="profile-form-actions">
+          <button type="submit" class="btn-red">
+            Guardar cambios
+          </button>
+
+          <button type="button" class="btn-cancel" id="cancelProfileBtn">
+            Cancelar
+          </button>
+        </div>
+
+        </form>
+
+       </section>
+
+      </div>
+    </div>
+    </div>
+
+  </section>
 
 
       <!-- ======================================
@@ -516,7 +676,6 @@
           <ul>
             <li><a href="#inicio" data-nav="inicio">Inicio</a></li>
             <li><a href="#tienda" data-nav="tienda">Tienda</a></li>
-            <li><a href="#categorias" data-nav="categorias">Categorías</a></li>
             <li><a href="#cuenta" data-nav="cuenta">Mi cuenta</a></li>
           </ul>
         </div>
@@ -641,18 +800,112 @@
         <strong id="cartSubtotal">S/ 0.00</strong>
       </p>
 
-      <p class="demo-note">
-        Demostración: no se procesan pagos reales.
-      </p>
-
       <button type="button" class="btn-red" id="checkoutBtn">
-        Continuar (demo)
+        Continuar al pago
       </button>
     </div>
   </aside>
 
-  <!-- MENSAJES -->
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  
+<!-- VENTANA DE PAGO -->
+<div class="payment-modal" id="paymentModal" hidden>
+  <div class="payment-content">
+
+    <button type="button" class="close-btn" id="paymentClose">
+      ×
+    </button>
+
+    <h2>Finalizar compra</h2>
+
+    <p class="payment-subtitle">
+      Completa tus datos para recibir tu pedido.
+    </p>
+
+    <!-- PASO 1: DIRECCIÓN -->
+    <div class="shipping-form" id="shippingForm">
+      <h3>1. Dirección de envío</h3>
+
+      <label>Nombre completo</label>
+      <input type="text" id="shippingName" placeholder="Tu nombre completo">
+
+      <label>Teléfono</label>
+      <input type="tel" id="shippingPhone" placeholder="Tu celular">
+
+      <label>Departamento</label>
+      <input type="text" id="shippingDepartment" placeholder="Ej. Pasco">
+
+      <label>Provincia</label>
+      <input type="text" id="shippingProvince" placeholder="Tu provincia">
+
+      <label>Distrito</label>
+      <input type="text" id="shippingDistrict" placeholder="Tu distrito">
+
+      <label>Dirección exacta</label>
+      <textarea id="shippingAddress" placeholder="Calle, número y referencia"></textarea>
+
+      <button type="button" class="btn-red" id="continueToPayment">
+        Continuar al pago
+      </button>
+    </div>
+
+    <!-- PASO 2: MÉTODO DE PAGO -->
+    <div id="paymentStage" hidden>
+      <h3>2. Selecciona tu método de pago</h3>
+
+      <div class="payment-methods">
+        <label class="payment-option">
+          <input type="radio" name="paymentMethod" value="Yape">
+          <span>Yape</span>
+        </label>
+      </div>
+
+      
+            
+            <!-- DATOS DEL MÉTODO DE PAGO -->
+            <div id="paymentDetails">
+              <h3>Pago con Yape</h3>
+
+              <p class="payment-instruction">
+                Escanea el código QR o realiza el pago al siguiente número.
+              </p>
+
+              <div class="yape-payment">
+                <img
+                  src="assets/yape-qr.jpeg"
+                  alt="Código QR de Yape"
+                  class="yape-qr"
+                >
+
+                <h3>Número de Yape</h3>
+                <p class="yape-number">935 460 844</p>
+
+                <p><strong>Titular:</strong> Nataly Nelbia Yauri Gonzales</p>
+              </div>
+            </div>
+
+
+    <!-- TOTAL -->
+    <p class="payment-total">
+      Total a pagar: <strong id="paymentTotal">S/ 0.00</strong>
+    </p>
+
+    <!-- BOTONES -->
+    <button type="button" class="btn-red" id="confirmPayment" hidden>
+    Confirmar pago
+  </button>
+
+    <button type="button" class="btn-cancel" id="cancelPayment">
+      Cancelar
+    </button>
+
+    <p class="demo-note">
+      Esta es una simulación. No se realizará ningún cobro real.
+    </p>
+    </div>
+
+  </div>
+</div>
+
 
  <!-- JAVASCRIPT -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

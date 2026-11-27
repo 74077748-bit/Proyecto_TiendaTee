@@ -701,10 +701,11 @@ textarea:focus-visible {
 }
 
 #userAccount {
-  max-width: 460px;
+  width: 100%;
+  max-width: 100%;
   padding: 22px;
-  background: #fff;
-  box-shadow: var(--shadow);
+  background: transparent;
+  box-shadow: none;
 }
 
 #userAccount p {
@@ -1590,3 +1591,541 @@ textarea:focus-visible {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* =========================
+   VENTANA DE PAGO
+========================= */
+
+.payment-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.payment-content {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 30px;
+  background: #ffffff;
+  color: #111111;
+  border-radius: 15px;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.3);
+}
+
+.payment-content .close-btn {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  cursor: pointer;
+}
+
+.payment-methods {
+  display: flex;
+  gap: 20px;
+  margin: 20px 0;
+}
+
+.payment-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+/* =================================
+   DISEÑO DE VENTANA DE PAGO
+================================= */
+
+.payment-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.payment-content {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 30px;
+  background: #fff;
+  border-radius: 18px;
+  color: #171717;
+  box-sizing: border-box;
+}
+
+.payment-content h2 {
+  margin: 10px 0 12px;
+  font-family: 'Oswald', sans-serif;
+  font-size: 28px;
+}
+
+.payment-subtitle {
+  margin-bottom: 25px;
+  color: #555;
+}
+
+.payment-content .shipping-form label {
+  display: block;
+  margin: 14px 0 6px;
+  font-weight: 600;
+}
+
+.payment-content .shipping-form input,
+.payment-content .shipping-form textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.payment-content .shipping-form textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.payment-content .btn-red,
+.payment-content .btn-cancel {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 15px;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.payment-content .btn-red {
+  background: #e91d32;
+  color: #fff;
+}
+
+.payment-content .btn-cancel {
+  background: #eee;
+  color: #222;
+}
+
+.payment-content .payment-methods {
+  display: flex;
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.payment-content .payment-option {
+  flex: 1;
+  padding: 14px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.payment-content .payment-total {
+  margin-top: 22px;
+  font-size: 17px;
+}
+
+.payment-content .payment-qr {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.payment-content .demo-note {
+  margin-top: 15px;
+  color: #777;
+  font-size: 12px;
+  text-align: center
+}
+
+/* Respetar los elementos ocultos */
+.payment-content [hidden],
+.payment-modal[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 480px) {
+  .payment-content {
+    padding: 22px 18px;
+  }
+}
+
+.payment-instruction {
+  padding: 12px 15px;
+  margin: 12px 0 18px;
+  background: #fff2e8;
+  border-left: 4px solid #e91d32;
+  border-radius: 8px;
+  color: #333;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ===== DISEÑO DE MI CUENTA ===== */
+
+.account-header {
+  background: #111;
+  color: white;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 25px;
+}
+
+.account-header h3 {
+  color: #E63946;
+  margin-top: 0;
+}
+
+.account-layout {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 25px;
+}
+
+.account-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.account-tab {
+  padding: 13px;
+  background: #FDF2E4;
+  color: #111;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-weight: bold;
+}
+
+.account-tab:hover,
+.account-tab.is-active {
+  background: #E63946;
+  color: white;
+}
+
+.account-content {
+  background: white;
+  padding: 25px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  min-height: 250px;
+}
+
+.account-section h3 {
+  color: #E63946;
+}
+
+@media (max-width: 650px) {
+  .account-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .account-menu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+
+/* ==================================
+   PERFIL Y DATOS PERSONALES
+================================== */
+
+#accountDatos,
+#accountPerfil {
+  width: 100%;
+}
+
+#profileDisplay {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #e8e3dc;
+  border-radius: 14px;
+  padding: 22px;
+  margin-top: 15px;
+}
+
+#profileDisplay h3 {
+  color: #111111;
+  font-size: 19px;
+  margin-bottom: 20px;
+}
+
+#editProfileBtn {
+  display: block;
+  margin-left: auto;
+  margin-bottom: 12px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  background: #e63946;
+  color: #ffffff;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#editProfileBtn:hover {
+  background: #bd2632;
+  transform: translateY(-1px);
+}
+
+#profileDisplay [id^="display"] {
+  color: #333333;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Formulario de edición */
+
+#profileForm {
+  background: #ffffff;
+  border: 1px solid #e8e3dc;
+  border-radius: 14px;
+  padding: 24px;
+  margin-top: 15px;
+}
+
+#profileForm h3 {
+  font-size: 19px;
+  color: #111111;
+  margin-bottom: 20px;
+}
+
+#profileForm label {
+  display: block;
+  color: #333333;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+
+#profileForm input,
+#profileForm select,
+#profileForm textarea {
+  width: 100%;
+  padding: 11px 13px;
+  margin-bottom: 16px;
+  border: 1px solid #dedede;
+  border-radius: 7px;
+  background: #fffdf9;
+  color: #222222;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+
+#profileForm input:focus,
+#profileForm select:focus,
+#profileForm textarea:focus {
+  border-color: #e63946;
+  box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.10);
+}
+
+#profileForm input:disabled {
+  background: #eeeeee;
+  color: #777777;
+  cursor: not-allowed;
+}
+
+/* Botones del formulario */
+
+#profileForm button {
+  padding: 10px 17px;
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#profileForm button[type="submit"] {
+  background: #e63946;
+  color: #ffffff;
+}
+
+#profileForm button[type="submit"]:hover {
+  background: #bd2632;
+}
+
+#cancelProfileBtn {
+  background: #eeeeee;
+  color: #333333;
+  margin-left: 8px;
+}
+
+#cancelProfileBtn:hover {
+  background: #dddddd;
+}
+
+#profileMessage {
+  color: #e63946;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+/* Adaptación para celulares */
+
+@media (max-width: 600px) {
+  #profileDisplay,
+  #profileForm {
+    padding: 16px;
+  }
+
+  #profileForm input,
+  #profileForm select,
+  #profileForm textarea {
+    font-size: 13px;
+  }
+
+  #profileForm button {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+}
+
+
+
+/* =====================================
+   TIENDATEE - INTERFAZ DE MIS PEDIDOS
+===================================== */
+
+#accountPedidos {
+  width: 100%;
+}
+
+#accountPedidos h2,
+#accountPedidos h3 {
+  color: #111111;
+}
+
+#accountPedidos .order-card {
+  background: #ffffff;
+  border: 1px solid #eae5dd;
+  border-radius: 14px;
+  padding: 20px;
+  margin: 18px 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#accountPedidos .order-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+}
+
+/* Título y encabezado del pedido */
+
+#accountPedidos .order-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: #111111;
+}
+
+#accountPedidos .order-card p {
+  color: #555555;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 6px 0;
+}
+
+#accountPedidos .order-card strong {
+  color: #222222;
+}
+
+/* Estado del pedido */
+
+#accountPedidos .order-card .order-status {
+  display: inline-block;
+  padding: 6px 12px;
+  background: #fff0e8;
+  color: #c52e39;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+/* Lista de productos */
+
+#accountPedidos .order-card ul {
+  list-style: none;
+  padding: 12px 0;
+  margin: 12px 0;
+  border-top: 1px solid #eeeeee;
+  border-bottom: 1px solid #eeeeee;
+}
+
+#accountPedidos .order-card li {
+  padding: 8px 0;
+  color: #444444;
+  font-size: 13px;
+  border-bottom: 1px solid #f3f0eb;
+}
+
+#accountPedidos .order-card li:last-child {
+  border-bottom: none;
+}
+
+/* Total del pedido */
+
+#accountPedidos .order-card .order-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #eeeeee;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111111;
+}
+
+#accountPedidos .order-card .order-total strong {
+  color: #e63946;
+  font-size: 19px;
+}
+
+/* Adaptación para celulares */
+
+@media (max-width: 600px) {
+  #accountPedidos .order-card {
+    padding: 15px;
+    border-radius: 11px;
+  }
+
+  #accountPedidos .order-card h3 {
+    font-size: 15px;
+  }
+
+  #accountPedidos .order-card p,
+  #accountPedidos .order-card li {
+    font-size: 12px;
+  }
+}
+

@@ -34,7 +34,7 @@ async function loadProducts() {
       await Promise.all([
         supabaseClient
           .from("Productos")
-          .select("*")
+          .select("*, Categorias(nombre)")
           .order("id", { ascending: true }),
 
         supabaseClient
@@ -87,7 +87,7 @@ async function loadProducts() {
         oldPrice: product.precio_anterior == null
           ? null
           : Number(product.precio_anterior),
-        category: product.categoria,
+        category: normalizeText(product.Categorias?.nombre).replace(/\s+/g, ""),
         image: product.imagen || "",
         bestseller: Boolean(product.destacado),
         badge: product.etiqueta || "",
@@ -288,6 +288,17 @@ function getVariantStock(product, color, size) {
   return variant ? Number(variant.stock) : 0;
 }
 
+function getProductTotalStock(product) {
+  if (product.variants && product.variants.length > 0) {
+    return product.variants.reduce(
+      (total, variant) => total + (Number(variant.stock) || 0),
+      0
+    );
+  }
+
+  return Number(product.stock) || 0;
+}
+
 
 function getProductImageByColor(product, color) {
   const image = product.images?.find(img =>
@@ -327,7 +338,7 @@ function productCard(product, compact = false) {
     ? `<s>${money(product.oldPrice)}</s> `
     : "";
 
-  const stock = Number(product.stock) || 0;
+  const stock = getProductTotalStock(product);
 
   let stockMessage = "";
   let stockClass = "";
@@ -419,8 +430,8 @@ function filteredProducts() {
 
   return PRODUCTS.filter((product) => {
     const matchesCategory =
-      state.filter === "all" ||
-      product.category === state.filter;
+  state.filter === "all" ||
+  product.category === normalizeText(state.filter).replace(/\s+/g, "");
 
     const searchableText = normalizeText([
       product.name,
@@ -1085,14 +1096,11 @@ function setView(name, options = {}) {
   };
 
   document.querySelectorAll(".nav-link").forEach((link) => {
-    const key = link.dataset.nav;
+  const key = link.dataset.nav;
+  const active = key === navMap[view];
 
-    const active = options.fromCategories
-      ? key === "categorias"
-      : key === navMap[view];
-
-    link.classList.toggle("is-active", active);
-  });
+  link.classList.toggle("is-active", active);
+});
 
   closeMobileMenu();
 
@@ -1106,26 +1114,6 @@ function setView(name, options = {}) {
 
 function routeFromHash() {
   const hash = (location.hash || "#inicio").slice(1);
-
-  if (hash === "categorias") {
-    setView("inicio", {
-      fromCategories: true,
-      silentScroll: true
-    });
-
-    const categories = document.getElementById("categorias");
-
-    if (categories) {
-      setTimeout(() => {
-        categories.scrollIntoView({
-          behavior: "smooth",
-          block: "start"
-        });
-      }, 50);
-    }
-
-    return;
-  }
 
   setView(hash, {
     silentScroll: true
@@ -1166,6 +1154,174 @@ function validateForm(form, errorElement) {
 }
 
 
+
+// MOSTRAR LOS PEDIDOS DEL CLIENTE
+async function cargarMisPedidos() {
+  const ordersList = document.getElementById("ordersList");
+
+  if (!ordersList) return;
+
+  ordersList.innerHTML = "<p>Cargando tus pedidos...</p>";
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const user = sessionData.session?.user;
+
+    if (!user) {
+      ordersList.innerHTML =
+        "<p>Inicia sesión para consultar tus pedidos.</p>";
+      return;
+    }
+
+    const { data: pedidos, error } = await supabaseClient
+      .from("Pedidos")
+      .select("*")
+      .eq("usuario_id", user.id)
+      .order("fecha", { ascending: false });
+
+    if (error) throw error;
+
+    if (!pedidos || pedidos.length === 0) {
+      ordersList.innerHTML = `
+        <div class="orders-empty">
+          <h3>Aún no tienes pedidos</h3>
+          <p>Cuando realices una compra, aparecerá aquí.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const escapar = (valor) => String(valor ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+
+    const formatoPrecio = (valor) =>
+      Number(valor || 0).toFixed(2);
+
+    ordersList.innerHTML = pedidos.map(pedido => {
+      let productos = pedido.productos;
+
+      if (typeof productos === "string") {
+        try {
+          productos = JSON.parse(productos);
+        } catch {
+          productos = [];
+        }
+      }
+
+      if (!Array.isArray(productos)) {
+        productos = [];
+      }
+
+      const fecha = pedido.fecha
+        ? new Date(pedido.fecha).toLocaleString("es-PE")
+        : "Fecha no disponible";
+
+      const estado = pedido.estado || "Pendiente";
+
+      const productosHTML = productos.length
+        ? productos.map(producto => {
+            const nombre =
+              producto.nombre || producto.name || "Camiseta";
+
+            const productoActual = PRODUCTS.find(
+                p => String(p.id) === String(producto.id)
+              );
+
+              const imagen =
+                producto.imagen ||
+                producto.image ||
+                productoActual?.image ||
+                FALLBACK_IMG;
+
+            const cantidad = Number(
+              producto.cantidad ?? producto.qty ?? 1
+            );
+
+            const precio = Number(
+              producto.precio ?? producto.price ?? 0
+            );
+
+            const subtotal = precio * cantidad;
+
+            return `
+              <div class="order-product">
+                <div class="order-product-image">
+                  ${
+                    imagen
+                      ? `<img src="${escapar(imagen)}"
+                              alt="${escapar(nombre)}"
+                              onerror="this.style.display='none'">`
+                      : `<span>Sin foto</span>`
+                  }
+                </div>
+
+                <div class="order-product-info">
+                  <h5>${escapar(nombre)}</h5>
+                  <p>Cantidad: ${escapar(cantidad)}</p>
+                  <p>Color: ${escapar(producto.color || "No indicado")}</p>
+                  <p>Talla: ${escapar(producto.talla || producto.size || "No indicada")}</p>
+                </div>
+
+                <div class="order-product-price">
+                  <strong>S/ ${formatoPrecio(subtotal)}</strong>
+                  <small>S/ ${formatoPrecio(precio)} c/u</small>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="order-no-products">Detalle de productos no disponible.</p>`;
+
+      return `
+        <article class="order-card">
+
+          <div class="order-header">
+            <div>
+              <span class="order-label">NÚMERO DE PEDIDO</span>
+              <h4>#${escapar(pedido.codigo_pedido || pedido.id)}</h4>
+            </div>
+
+            <span class="order-status">
+              ${escapar(estado)}
+            </span>
+          </div>
+
+          <div class="order-information">
+            <p><strong>Fecha:</strong> ${escapar(fecha)}</p>
+            <p><strong>Pago:</strong> ${escapar(pedido.metodo_pago || "No indicado")}</p>
+          </div>
+
+          <div class="order-products">
+            <h5>Productos de tu compra</h5>
+            ${productosHTML}
+          </div>
+
+          <div class="order-total">
+            <span>Total del pedido</span>
+            <strong>S/ ${formatoPrecio(pedido.total)}</strong>
+          </div>
+
+        </article>
+      `;
+    }).join("");
+
+  } catch (error) {
+    console.error("Error al cargar pedidos:", error);
+    ordersList.innerHTML = `
+      <p>No se pudieron cargar tus pedidos. Inténtalo nuevamente.</p>
+    `;
+  }
+}
+
+
+
 async function showDemoUser() {
   const loginForm = document.getElementById("loginForm");
   const registerForm = document.getElementById("registerForm");
@@ -1193,6 +1349,60 @@ async function showDemoUser() {
         `Bienvenido, ${user.user_metadata?.nombre || "usuario"}`;
 
       userEmail.textContent = user.email || "";
+      document.getElementById("perfilNombre").textContent =
+         user.user_metadata?.nombre || "Usuario";
+
+      document.getElementById("perfilCorreo").textContent =
+        user.email || "Sin correo registrado";
+
+        // MOSTRAR DATOS PERSONALES
+              const datos = user.user_metadata || {};
+
+              document.getElementById("displayNombres").textContent =
+                datos.nombres || datos.nombre || "No registrado";
+
+              document.getElementById("displayApellidos").textContent =
+                datos.apellidos || "No registrado";
+
+              document.getElementById("displayTelefono").textContent =
+                datos.telefono || "No registrado";
+
+              document.getElementById("displayEmail").textContent =
+                user.email || "No registrado";
+
+              document.getElementById("displayDepartamento").textContent =
+                datos.departamento || "No registrado";
+
+              document.getElementById("displayProvincia").textContent =
+                datos.provincia || "No registrado";
+
+              document.getElementById("displayDistrito").textContent =
+                datos.distrito || "No registrado";
+
+              document.getElementById("displayDireccion").textContent =
+                datos.direccion || "No registrado";
+
+        // RETOMAR COMPRA DESPUÉS DE INICIAR SESIÓN
+    if (sessionStorage.getItem("continuarCompra") === "true") {
+      const paymentModal = document.getElementById("paymentModal");
+      const paymentTotal = document.getElementById("paymentTotal");
+      const shippingForm = document.getElementById("shippingForm");
+      const paymentStage = document.getElementById("paymentStage");
+      const confirmPayment = document.getElementById("confirmPayment");
+
+  if (state.cart.length > 0 && paymentModal) {
+    paymentTotal.textContent = money(cartSubtotal());
+
+    shippingForm.hidden = false;
+    paymentStage.hidden = true;
+    confirmPayment.hidden = true;
+
+    paymentModal.hidden = false;
+
+    sessionStorage.removeItem("continuarCompra");
+    showToast("¡Bienvenido! Continúa con tu compra.");
+  }
+}
 
       authMessage.textContent =
         "Has iniciado sesión correctamente en TiendaTee.";
@@ -1205,6 +1415,8 @@ async function showDemoUser() {
 
       userName.textContent = "";
       userEmail.textContent = "";
+      document.getElementById("perfilNombre").textContent = "Mi nombre";
+      document.getElementById("perfilCorreo").textContent = "Mi correo electrónico";
 
       document.getElementById("tabLogin").classList.add("is-active");
       document.getElementById("tabRegister").classList.remove("is-active");
@@ -1223,13 +1435,16 @@ async function showDemoUser() {
    12. EVENTOS
 ========================= */
 
-function bindEvents() {
-  const carouselPrev = document.getElementById("carouselPrev");
-  const carouselNext = document.getElementById("carouselNext");
-  const searchForm = document.getElementById("searchForm");
-  const filters = document.getElementById("filters");
-  const menuToggle = document.getElementById("menuToggle");
-  const mainNav = document.getElementById("mainNav");
+    function bindEvents() {
+    const carouselPrev = document.getElementById("carouselPrev");
+    const carouselNext = document.getElementById("carouselNext");
+    const searchForm = document.getElementById("searchForm");
+    const filters = document.getElementById("filters");
+    const menuToggle = document.getElementById("menuToggle");
+    const mainNav = document.getElementById("mainNav");
+    const cartOpenButton = document.getElementById("cartOpen");
+    const cartCloseButton = document.getElementById("cartClose");
+    const overlay = document.getElementById("overlay");
 
   /* Carrusel */
   if (carouselPrev) {
@@ -1284,10 +1499,10 @@ function bindEvents() {
 
       const color = colorOption.dataset.color;
 
-const colorInput = container.querySelector("#detailColor");
-const image = container.querySelector("#detailProductImage");
-const sizeInput = container.querySelector("#detailSize");
-const stockText = container.querySelector("#detailStock");
+    const colorInput = container.querySelector("#detailColor");
+    const image = container.querySelector("#detailProductImage");
+    const sizeInput = container.querySelector("#detailSize");
+    const stockText = container.querySelector("#detailStock");
 
 // Si se selecciona la imagen principal
 if (colorOption.dataset.mainImage === "true") {
@@ -1652,11 +1867,323 @@ document.body.addEventListener("change", (event) => {
     });
   }
 
-  /* Carrito */
-  const cartOpenButton = document.getElementById("cartOpen");
-  const cartCloseButton = document.getElementById("cartClose");
-  const overlay = document.getElementById("overlay");
+
+
+  /* =====================================
+     CARRITO Y PROCESO DE PAGO
+  ===================================== */
+
   const checkoutButton = document.getElementById("checkoutBtn");
+  const paymentModal = document.getElementById("paymentModal");
+  const paymentTotal = document.getElementById("paymentTotal");
+  const paymentClose = document.getElementById("paymentClose");
+  const cancelPayment = document.getElementById("cancelPayment");
+  const continueToPayment = document.getElementById("continueToPayment");
+  const paymentStage = document.getElementById("paymentStage");
+  const shippingForm = document.getElementById("shippingForm");
+  const confirmPayment = document.getElementById("confirmPayment");
+
+  // Abrir ventana de compra
+  if (checkoutButton) {
+    checkoutButton.addEventListener("click", async () => {
+      if (!state.cart.length) {
+        showToast("Tu carrito está vacío.");
+        return;
+      }
+
+      try {
+        const { data, error } =
+          await supabaseClient.auth.getSession();
+
+        if (error) throw error;
+
+        if (!data.session) {
+          sessionStorage.setItem("continuarCompra", "true");
+          location.hash = "#cuenta";
+          showToast("Inicia sesión para continuar con tu compra.");
+          return;
+        }
+
+        paymentTotal.textContent = money(cartSubtotal());
+
+        shippingForm.hidden = false;
+        paymentStage.hidden = true;
+        confirmPayment.hidden = true;
+
+        const yape = document.querySelector(
+          'input[name="paymentMethod"][value="Yape"]'
+        );
+
+        document.querySelectorAll(
+          'input[name="paymentMethod"]'
+        ).forEach(input => {
+          input.checked = false;
+        });
+
+        if (yape) yape.checked = true;
+
+        paymentModal.hidden = false;
+
+      } catch (error) {
+        console.error("Error al abrir el pago:", error);
+        showToast("No se pudo abrir la ventana de pago.");
+      }
+    });
+  }
+
+  // Continuar después de completar el envío
+  if (continueToPayment) {
+    continueToPayment.addEventListener("click", () => {
+      const fields = [
+        "shippingName",
+        "shippingPhone",
+        "shippingDepartment",
+        "shippingProvince",
+        "shippingDistrict",
+        "shippingAddress"
+      ];
+
+      for (const id of fields) {
+        const field = document.getElementById(id);
+
+        if (!field || !field.value.trim()) {
+          showToast("Completa todos los datos de envío.");
+          field?.focus();
+          return;
+        }
+      }
+
+      shippingForm.hidden = true;
+      paymentStage.hidden = false;
+
+      const yape = document.querySelector(
+        'input[name="paymentMethod"][value="Yape"]'
+      );
+
+      if (yape) yape.checked = true;
+
+      const details = document.getElementById("paymentDetails");
+      const title = document.getElementById("paymentMethodTitle");
+
+      if (details) details.hidden = false;
+      if (title) title.textContent = "Pago con Yape";
+
+      confirmPayment.hidden = false;
+    });
+  }
+
+  // Mostrar únicamente los datos de Yape
+  const yapeOption = document.querySelector(
+    'input[name="paymentMethod"][value="Yape"]'
+  );
+
+  if (yapeOption) {
+    yapeOption.addEventListener("change", () => {
+      const details = document.getElementById("paymentDetails");
+      const title = document.getElementById("paymentMethodTitle");
+
+      if (details) details.hidden = false;
+      if (title) title.textContent = "Pago con Yape";
+    });
+  }
+
+  // Cerrar o cancelar la compra sin vaciar el carrito
+  function cancelarCompra() {
+    if (paymentModal) paymentModal.hidden = true;
+    showToast("Compra cancelada. Tu carrito se conserva.");
+  }
+
+  if (paymentClose) {
+    paymentClose.addEventListener("click", cancelarCompra);
+  }
+
+  if (cancelPayment) {
+    cancelPayment.addEventListener("click", cancelarCompra);
+  }
+
+ 
+
+
+  // Validar dirección de envío
+  if (continueToPayment) {
+    continueToPayment.addEventListener("click", () => {
+      const fields = [
+        "shippingName",
+        "shippingPhone",
+        "shippingDepartment",
+        "shippingProvince",
+        "shippingDistrict",
+        "shippingAddress"
+      ];
+
+      for (const id of fields) {
+        const field = document.getElementById(id);
+
+        if (!field || !field.value.trim()) {
+          showToast("Completa todos los datos de envío.");
+          field?.focus();
+          return;
+        }
+      }
+
+      shippingForm.hidden = true;
+      paymentStage.hidden = false;
+      confirmPayment.hidden = false;
+    });
+  }
+
+  // Mostrar datos del método seleccionado
+  document.querySelectorAll('input[name="paymentMethod"]').forEach(input => {
+    input.addEventListener("change", () => {
+      const details = document.getElementById("paymentDetails");
+      const title = document.getElementById("paymentMethodTitle");
+
+      if (details) details.hidden = false;
+      if (title) title.textContent = "Datos de " + input.value;
+    });
+  });
+
+  // Cerrar ventana de pago
+  if (paymentClose) {
+    paymentClose.addEventListener("click", () => {
+      paymentModal.hidden = true;
+    });
+  }
+
+  
+ // Confirmar pedido y guardarlo en Supabase
+if (confirmPayment) {
+  confirmPayment.addEventListener("click", async () => {
+          const selectedPayment = document.querySelector(
+        'input[name="paymentMethod"]:checked'
+      );
+
+      if (!selectedPayment || selectedPayment.value !== "Yape") {
+        showToast("Selecciona Yape para continuar.");
+        return;
+      }
+
+    if (!state.cart.length) {
+      showToast("Tu carrito está vacío.");
+      return;
+    }
+
+    confirmPayment.disabled = true;
+
+    try {
+      const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const user = sessionData.session?.user;
+
+      if (!user) {
+        showToast("Inicia sesión para registrar tu pedido.");
+        return;
+      }
+
+      
+        const productos = state.cart.map(line => {
+          const producto = PRODUCTS.find(
+            p => String(p.id) === String(line.id)
+          );
+
+          if (!producto) {
+            throw new Error("No se encontró un producto del carrito.");
+          }
+
+          return {
+              id: producto.id,
+              nombre: producto.name,
+              imagen: getProductImageByColor(producto, line.color)
+                || producto.image
+                || FALLBACK_IMG,
+              precio: producto.price,
+              cantidad: line.qty,
+              color: line.color,
+              talla: line.size
+            };
+        });
+
+
+      const datosEnvio = {
+        nombre: document.getElementById("shippingName").value.trim(),
+        telefono: document.getElementById("shippingPhone").value.trim(),
+        departamento: document.getElementById("shippingDepartment").value.trim(),
+        provincia: document.getElementById("shippingProvince").value.trim(),
+        distrito: document.getElementById("shippingDistrict").value.trim(),
+        direccion: document.getElementById("shippingAddress").value.trim()
+      };
+
+      const total = cartSubtotal();
+      const codigoPedido =
+        "TT-" + Date.now().toString(36).toUpperCase();
+
+      const { error } = await supabaseClient
+        .from("Pedidos")
+        .insert([{
+          usuario_id: user.id,
+          fecha: new Date().toISOString(),
+          estado: "Pendiente",
+          total: total,
+          productos: productos,
+          metodo_pago: selectedPayment.value,
+          datos_envio: datosEnvio,
+          codigo_pedido: codigoPedido
+        }]);
+
+      if (error) throw error;
+      console.log("Pedido registrado correctamente en Supabase");
+      showToast("Pedido registrado correctamente.");
+
+      // Vaciar el carrito
+      state.cart = [];
+      saveCart();
+      renderCart();
+
+      // Cerrar ventanas de compra
+      paymentModal.hidden = true;
+      closeCart();
+
+      // Ir a Mi cuenta
+      location.hash = "#cuenta";
+      setView("cuenta");
+
+      // Abrir directamente Mis pedidos
+      document.querySelectorAll("[data-account-tab]").forEach(tab => {
+        tab.classList.remove("is-active");
+      });
+
+      const pedidosTab = document.querySelector(
+        '[data-account-tab="pedidos"]'
+      );
+
+      if (pedidosTab) pedidosTab.classList.add("is-active");
+
+      document.querySelectorAll(".account-section").forEach(section => {
+        section.hidden = true;
+      });
+
+      const accountPedidos = document.getElementById("accountPedidos");
+
+      if (accountPedidos) accountPedidos.hidden = false;
+
+      await cargarMisPedidos();
+
+      showToast(
+        "¡Pedido registrado! Pago de demostración con " +
+        selectedPayment.value
+      );
+
+    } catch (error) {
+      console.error("Error al registrar pedido:", error);
+      showToast("No se pudo registrar el pedido. Inténtalo nuevamente.");
+    } finally {
+      confirmPayment.disabled = false;
+    }
+  });
+}
 
   if (cartOpenButton) {
     cartOpenButton.addEventListener("click", openCart);
@@ -1670,16 +2197,7 @@ document.body.addEventListener("change", (event) => {
     overlay.addEventListener("click", closeCart);
   }
 
-  if (checkoutButton) {
-    checkoutButton.addEventListener("click", () => {
-      if (!state.cart.length) {
-        showToast("Agrega productos antes de continuar.");
-        return;
-      }
 
-      showToast("Demostración: no se procesan pagos reales.");
-    });
-  }
 
 /* Cerrar paneles con Escape */
 document.addEventListener("keydown", (event) => {
@@ -1687,16 +2205,15 @@ document.addEventListener("keydown", (event) => {
     closeCart();
     closeProductModal();
     closeMobileMenu();
+
+    const paymentModal = document.getElementById("paymentModal");
+
+    if (paymentModal) {
+      paymentModal.hidden = true;
+    }
   }
 });
 
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    closeCart();
-    closeProductModal();
-    closeMobileMenu();
-  }
-});
 
 /* Cerrar detalles al pulsar fuera del contenido */
 const productModal = document.getElementById("productModal");
@@ -1887,6 +2404,50 @@ if (registerForm) {
   });
 }
 
+/* NAVEGACIÓN DEL PANEL MI CUENTA */
+const accountTabs = document.querySelectorAll("[data-account-tab]");
+function mostrarMiPerfil() {
+  document.querySelectorAll(".account-tab").forEach((boton) => {
+    boton.classList.remove("is-active");
+  });
+
+  document.querySelector('[data-account-tab="perfil"]')
+    ?.classList.add("is-active");
+
+  document.querySelectorAll(".account-section").forEach((panel) => {
+    panel.hidden = true;
+  });
+
+  document.getElementById("accountPerfil").hidden = false;
+}
+
+accountTabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const seccion = tab.dataset.accountTab;
+
+    // Activar el botón seleccionado
+    accountTabs.forEach((boton) => {
+      boton.classList.remove("is-active");
+    });
+
+    tab.classList.add("is-active");
+
+    // Mostrar la sección correspondiente
+    document.querySelectorAll(".account-section").forEach((panel) => {
+      panel.hidden = true;
+    });
+
+    const panelActivo = document.getElementById(
+      "account" + seccion.charAt(0).toUpperCase() + seccion.slice(1)
+    );
+
+    if (panelActivo) {
+      panelActivo.hidden = false;
+    }if (seccion === "pedidos") {
+    cargarMisPedidos();
+    }
+  });
+});
 
   /* CERRAR SESIÓN */
   const logoutBtn = document.getElementById("logoutBtn");
@@ -1907,6 +2468,145 @@ if (registerForm) {
       }
     });
   }
+
+
+  /* EDITAR Y GUARDAR DATOS PERSONALES */
+  const editProfileBtn = document.getElementById("editProfileBtn");
+  const cancelProfileBtn = document.getElementById("cancelProfileBtn");
+  const profileForm = document.getElementById("profileForm");
+  const profileDisplay = document.getElementById("profileDisplay");
+
+  if (editProfileBtn && profileForm && profileDisplay) {
+    editProfileBtn.addEventListener("click", async () => {
+      const { data, error } = await supabaseClient.auth.getUser();
+
+      if (error || !data.user) {
+        showToast("No se pudieron cargar tus datos.");
+        return;
+      }
+
+      const user = data.user;
+      const datos = user.user_metadata || {};
+
+      document.getElementById("profileNombres").value =
+        datos.nombres || datos.nombre || "";
+
+      document.getElementById("profileApellidos").value =
+        datos.apellidos || "";
+
+      document.getElementById("profileTelefono").value =
+        datos.telefono || "";
+
+      document.getElementById("profileEmail").value =
+        user.email || "";
+
+      document.getElementById("profileDepartamento").value =
+        datos.departamento || "";
+
+      document.getElementById("profileProvincia").value =
+        datos.provincia || "";
+
+      document.getElementById("profileDistrito").value =
+        datos.distrito || "";
+
+      document.getElementById("profileDireccion").value =
+        datos.direccion || "";
+
+      profileDisplay.hidden = true;
+      profileForm.hidden = false;
+      editProfileBtn.hidden = true;
+    });
+  }
+
+  if (cancelProfileBtn) {
+    cancelProfileBtn.addEventListener("click", () => {
+      profileForm.hidden = true;
+      profileDisplay.hidden = false;
+      editProfileBtn.hidden = false;
+    });
+  }
+
+  if (profileForm) {
+    profileForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const message = document.getElementById("profileMessage");
+      const saveButton = profileForm.querySelector(
+        'button[type="submit"]'
+      );
+
+      const datos = {
+        nombres: document.getElementById("profileNombres").value.trim(),
+        apellidos: document.getElementById("profileApellidos").value.trim(),
+        telefono: document.getElementById("profileTelefono").value.trim(),
+        departamento: document.getElementById("profileDepartamento").value.trim(),
+        provincia: document.getElementById("profileProvincia").value.trim(),
+        distrito: document.getElementById("profileDistrito").value.trim(),
+        direccion: document.getElementById("profileDireccion").value.trim()
+      };
+
+      if (!datos.nombres || !datos.apellidos) {
+        showToast("Completa tus nombres y apellidos.");
+        return;
+      }
+
+      saveButton.disabled = true;
+      saveButton.textContent = "Guardando...";
+
+      try {
+        const nuevoCorreo = document.getElementById("profileEmail").value.trim();
+
+const { data: userData, error: userError } =
+  await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const correoAnterior = userData.user.email;
+
+      const { error } = await supabaseClient.auth.updateUser({
+        email: nuevoCorreo,
+        data: datos
+      });
+
+      if (error) throw error;
+
+      if (nuevoCorreo.toLowerCase() !== correoAnterior.toLowerCase()) {
+        showToast("Revisa tu nuevo correo para confirmar el cambio.");
+      } else {
+        showToast("¡Tus datos se guardaron correctamente!");
+      }
+
+      await showDemoUser();
+
+      profileForm.hidden = true;
+      profileDisplay.hidden = false;
+      editProfileBtn.hidden = false;
+
+      return;
+
+        await showDemoUser();
+
+        profileForm.hidden = true;
+        profileDisplay.hidden = false;
+        editProfileBtn.hidden = false;
+
+        showToast("¡Tus datos se guardaron correctamente!");
+
+      } catch (error) {
+        console.error("Error al guardar los datos:", error);
+
+        if (message) {
+          message.textContent = "No se pudieron guardar los cambios. Inténtalo nuevamente.";
+          message.hidden = false;
+        }
+
+      } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Guardar cambios";
+      }
+    });
+  }
+
 
   /* Navegación por enlaces */
   window.addEventListener("hashchange", routeFromHash);
