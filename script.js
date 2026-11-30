@@ -2135,6 +2135,23 @@ if (confirmPayment) {
 
       if (error) throw error;
       console.log("Pedido registrado correctamente en Supabase");
+      const { error: avisoError } = await supabaseClient.functions.invoke(
+      "resend-email",
+      {
+        body: {
+          tipo: "pedido",
+          pedido: {
+            codigo_pedido: codigoPedido,
+            total: total,
+            metodo_pago: selectedPayment.value
+          }
+        }
+      }
+    );
+
+    if (avisoError) {
+      console.error("Error al enviar notificación:", avisoError);
+    }
       showToast("Pedido registrado correctamente.");
 
       // Vaciar el carrito
@@ -2248,6 +2265,23 @@ if (contactForm) {
         .insert([{ nombre, email, mensaje }]);
 
       if (error) throw error;
+      const { error: avisoError } = await supabaseClient.functions.invoke(
+          "resend-email",
+          {
+            body: {
+              tipo: "mensaje",
+              mensaje: {
+                nombre: nombre,
+                email: email,
+                mensaje: mensaje
+              }
+            }
+          }
+        );
+
+        if (avisoError) {
+          console.error("Error al enviar notificación:", avisoError);
+        }
 
       showToast("¡Mensaje enviado correctamente!");
       contactForm.reset();
